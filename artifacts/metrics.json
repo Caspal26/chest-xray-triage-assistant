@@ -1,0 +1,249 @@
+{
+  "dataset": "PneumoniaMNIST 64px (MedMNIST v2 / Kermany et al. 2018), real de-identified public data",
+  "splits": [
+    {
+      "split": "train",
+      "studies": 4708,
+      "normal": 1214,
+      "pneumonia": 3494,
+      "prevalence": 0.7421
+    },
+    {
+      "split": "val",
+      "studies": 524,
+      "normal": 135,
+      "pneumonia": 389,
+      "prevalence": 0.7424
+    },
+    {
+      "split": "test",
+      "studies": 624,
+      "normal": 234,
+      "pneumonia": 390,
+      "prevalence": 0.625
+    }
+  ],
+  "model": "SmallCXRNet CNN",
+  "parameters": 97521,
+  "epochs": 14,
+  "best_val_roc_auc": 0.9952,
+  "temperature": 1.0419,
+  "test": {
+    "n": 624,
+    "prevalence": 0.625,
+    "roc_auc": 0.9744,
+    "pr_auc": 0.9827,
+    "brier": 0.068,
+    "accuracy_at_0.5": 0.9087,
+    "f1_at_0.5": 0.9309,
+    "sensitivity_at_0.5": 0.9846,
+    "specificity_at_0.5": 0.7821,
+    "confusion_at_0.5": {
+      "tn": 183,
+      "fp": 51,
+      "fn": 6,
+      "tp": 384
+    }
+  },
+  "triage_bands": {
+    "t_stat": 0.36705926060676575,
+    "t_clear": 0.2685796618461609,
+    "stat_precision_target": 0.9,
+    "clear_sensitivity_target": 0.98,
+    "operating_prevalence": 0.2
+  },
+  "band_report_test": [
+    {
+      "band": "STAT \u2014 read first",
+      "studies": 447,
+      "share_of_worklist": 0.7163,
+      "true_pneumonia": 385,
+      "pneumonia_rate_in_band": 0.8613,
+      "share_of_all_pneumonia": 0.9872
+    },
+    {
+      "band": "ROUTINE \u2014 normal queue",
+      "studies": 17,
+      "share_of_worklist": 0.0272,
+      "true_pneumonia": 1,
+      "pneumonia_rate_in_band": 0.0588,
+      "share_of_all_pneumonia": 0.0026
+    },
+    {
+      "band": "DE-PRIORITISED \u2014 read last",
+      "studies": 160,
+      "share_of_worklist": 0.2564,
+      "true_pneumonia": 4,
+      "pneumonia_rate_in_band": 0.025,
+      "share_of_all_pneumonia": 0.0103
+    }
+  ],
+  "stat_band_test": {
+    "studies": 447,
+    "precision_raw": 0.8613,
+    "precision_at_operating_prevalence": 0.4823,
+    "sensitivity": 0.9872,
+    "specificity": 0.735,
+    "recall_of_all_pneumonia": 0.9872
+  },
+  "cleared_band_test": {
+    "studies": 160,
+    "missed_pneumonia": 4,
+    "miss_rate_of_all_pneumonia": 0.0103,
+    "npv_raw": 0.975
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.1426134761755205,
+      "val_auc": 0.9752642102256498
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.08734512978574434,
+      "val_auc": 0.9739693420927353
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.07824083172044413,
+      "val_auc": 0.9863848424259736
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.06847288870998834,
+      "val_auc": 0.9802532609730553
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.061892229605532596,
+      "val_auc": 0.9879653432352661
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.05513290161410934,
+      "val_auc": 0.9894125487955823
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.05414076062898922,
+      "val_auc": 0.9933733219080263
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.049317984067112484,
+      "val_auc": 0.9917166523850328
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.04644977829926279,
+      "val_auc": 0.9940207559744835
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.04593512062030823,
+      "val_auc": 0.9946681900409408
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.03919162303715716,
+      "val_auc": 0.9935066171570027
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.04069907796793097,
+      "val_auc": 0.9950109492525945
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.03626146817622594,
+      "val_auc": 0.994782443111492
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.03854641994459835,
+      "val_auc": 0.9951632866799962
+    }
+  ],
+  "generalisation_gap": {
+    "note": "The STAT cut-point was fitted on validation. MedMNIST's validation split is carved out of the same pool as train, while the test split is a separately collected hold-out \u2014 so this is the gap you get from a distribution shift, not merely from finite-sample noise.",
+    "stat_specificity_val": 0.9778,
+    "stat_specificity_test": 0.735,
+    "stat_sensitivity_val": 0.9769,
+    "stat_sensitivity_test": 0.9872,
+    "stat_precision_at_operating_prevalence_val": 0.9166,
+    "stat_precision_at_operating_prevalence_test": 0.4823,
+    "t_stat_chosen_on_val": 0.3671,
+    "t_stat_that_test_would_have_needed": 0.9971
+  },
+  "worklist_simulation_default": {
+    "n_studies": 624,
+    "prevalence": 0.625,
+    "minutes_per_study": 4.0,
+    "n_radiologists": 2,
+    "session_length_min": 1248.0,
+    "median_wait_reduction_min": 224.0,
+    "median_wait_reduction_pct": 0.36012861736334406,
+    "results": {
+      "FIFO (no AI)": {
+        "median_wait_positive_min": 622.0,
+        "mean_wait_positive_min": 624.4102564102565,
+        "p90_wait_positive_min": 1120.0,
+        "last_positive_read_min": 1248.0,
+        "positives_read_within_60min": 0.035897435897435895,
+        "median_wait_negative_min": 630.0
+      },
+      "AI-prioritised": {
+        "median_wait_positive_min": 398.0,
+        "mean_wait_positive_min": 403.96923076923076,
+        "p90_wait_positive_min": 732.4000000000001,
+        "last_positive_read_min": 992.0,
+        "positives_read_within_60min": 0.07692307692307693,
+        "median_wait_negative_min": 1016.0
+      },
+      "Perfect oracle": {
+        "median_wait_positive_min": 392.0,
+        "mean_wait_positive_min": 392.0,
+        "p90_wait_positive_min": 704.0,
+        "last_positive_read_min": 780.0,
+        "positives_read_within_60min": 0.07692307692307693,
+        "median_wait_negative_min": 1016.0
+      }
+    }
+  },
+  "worklist_simulation_realistic": {
+    "n_studies": 250,
+    "prevalence": 0.2,
+    "minutes_per_study": 4.0,
+    "n_radiologists": 2,
+    "session_length_min": 500.0,
+    "median_wait_reduction_min": 190.0,
+    "median_wait_reduction_pct": 0.76,
+    "results": {
+      "FIFO (no AI)": {
+        "median_wait_positive_min": 250.0,
+        "mean_wait_positive_min": 240.56,
+        "p90_wait_positive_min": 417.20000000000005,
+        "last_positive_read_min": 476.0,
+        "positives_read_within_60min": 0.14,
+        "median_wait_negative_min": 254.0
+      },
+      "AI-prioritised": {
+        "median_wait_positive_min": 60.0,
+        "mean_wait_positive_min": 62.8,
+        "p90_wait_positive_min": 112.80000000000001,
+        "last_positive_read_min": 188.0,
+        "positives_read_within_60min": 0.52,
+        "median_wait_negative_min": 302.0
+      },
+      "Perfect oracle": {
+        "median_wait_positive_min": 52.0,
+        "mean_wait_positive_min": 52.0,
+        "p90_wait_positive_min": 92.0,
+        "last_positive_read_min": 100.0,
+        "positives_read_within_60min": 0.6,
+        "median_wait_negative_min": 302.0
+      }
+    },
+    "note": "250 test studies resampled without replacement to 20% pneumonia prevalence"
+  }
+}

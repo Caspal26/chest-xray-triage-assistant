@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chest X-Ray Triage Assistant — Project #8</title>
+<style>
+  :root{
+    --accent:#2f6df6; --accent-weak:#e8f0ff; --ink:#0f172a; --muted:#5b6b82;
+    --line:#e6ebf2; --bg:#ffffff; --panel:#f7f9fc; --good:#16a34a; --warn:#b45309;
+    --high:#dc2626; --med:#f59e0b; --low:#16a34a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg);line-height:1.6}
+  .wrap{max-width:880px;margin:0 auto;padding:0 24px}
+  header{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#2f6df6 100%);color:#fff;padding:56px 0 48px}
+  header .wrap{display:block}
+  .eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700;opacity:.85}
+  h1{font-size:34px;line-height:1.15;margin:10px 0 8px}
+  .sub{font-size:17px;opacity:.92;max-width:640px}
+  .badges{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  .badge{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.14);
+         border:1px solid rgba(255,255,255,.22)}
+  section{padding:34px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:22px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+  h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  h3{font-size:16px;margin:22px 0 8px;color:#1e293b}
+  p{margin:0 0 14px;color:#26364d}
+  .muted{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:6px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .metric .n{font-size:26px;font-weight:750;color:var(--accent)}
+  .metric .l{font-size:13px;color:var(--muted);margin-top:2px}
+  table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--panel);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  code,pre{font-family:"SF Mono",Menlo,Consolas,monospace}
+  pre{background:#0f172a;color:#e2e8f0;padding:16px 18px;border-radius:12px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+  .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px}
+  .pill.high{background:#fee2e2;color:var(--high)} .pill.med{background:#fef3c7;color:var(--med)}
+  .pill.low{background:#dcfce7;color:var(--low)}
+  ul{margin:0 0 14px;padding-left:20px} li{margin:6px 0;color:#26364d}
+  .callout{background:var(--accent-weak);border:1px solid #cfe0ff;border-radius:12px;padding:16px 18px;color:#1e3a8a}
+  .alarm{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px 18px;color:#7f1d1d}
+  .disclaimer{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:16px 18px;color:#7c2d12}
+  .win{color:var(--good);font-weight:700}
+  footer{padding:28px 0 48px;color:var(--muted);font-size:14px}
+  a{color:var(--accent)}
+  .lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
+  .lane{border-radius:12px;padding:16px;border:1px solid var(--line)}
+  .lane h4{margin:0 0 6px;font-size:15px}
+  .lane p{margin:0;font-size:14px}
+  .lane.stat{background:#fef2f2;border-color:#fecaca}
+  .lane.routine{background:#fffbeb;border-color:#fde68a}
+  .lane.clear{background:#f0fdf4;border-color:#bbf7d0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">AI in Healthcare · Daily Build #8</div>
+    <h1>🫁 Chest X-Ray Triage Assistant</h1>
+    <p class="sub">
+      Reading-queue prioritisation for chest radiographs. Not a classifier demo — the
+      deliverable is <em>how long a study that matters waits</em>.
+    </p>
+    <div class="badges">
+      <span class="badge">Real de-identified public data</span>
+      <span class="badge">PneumoniaMNIST · MedMNIST v2</span>
+      <span class="badge">PyTorch CNN · 97,521 params</span>
+      <span class="badge">Grad-CAM</span>
+      <span class="badge">Streamlit</span>
+      <span class="badge">19 tests passing</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <div class="disclaimer">
+    <strong>⚠️ Not a medical device.</strong> This is an educational demonstration built on a
+    public, de-identified research dataset. It does not diagnose pneumonia or any other
+    condition, it has not been clinically validated, and it must never be used in the care of
+    a patient. Every study still requires a full read by a qualified radiologist.
+  </div>
+</section>
+
+<section>
+  <h2><span class="dot"></span>The problem</h2>
+  <p>
+    A radiology reading list is normally worked first-in-first-out. A radiograph with a dense
+    consolidation can sit behind forty normal films purely because it arrived later. Triage
+    does not try to replace the read — <strong>it changes the order of the list</strong>.
+  </p>
+  <p>
+    So the question this project asks is not "how accurate is the model?" but
+    <strong>"how long does a study that matters wait?"</strong> Every design decision below
+    follows from that.
+  </p>
+  <div class="lanes">
+    <div class="lane stat">
+      <h4>STAT — read first</h4>
+      <p>High-confidence suspicious; jumps the queue. Tuned for <strong>precision</strong>, so
+      the lane stays trustworthy.</p>
+    </div>
+    <div class="lane routine">
+      <h4>ROUTINE — normal queue</h4>
+      <p>The model is not confident either way. Keeps its normal place; the human decides.
+      An explicit abstention band.</p>
+    </div>
+    <div class="lane clear">
+      <h4>DE-PRIORITISED — read last</h4>
+      <p>Confidently unremarkable; moves to the back. Tuned for <strong>sensitivity</strong>,
+      so a true positive is rarely buried.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="dot"></span>Data</h2>
+  <p>
+    <strong>PneumoniaMNIST (MedMNIST v2), 64×64 grayscale</strong> — a repackaging of the
+    pediatric chest X-ray collection of Kermany et al. (2018), Guangzhou Women and Children's
+    Medical Center. Public, de-identified, CC BY 4.0, downloaded automatically on first run
+    (~21 MB). The official split is used verbatim, so split leakage is impossible and the
+    numbers are comparable to published work.
+  </p>
+  <table>
+    <tr><th>Split</th><th>Studies</th><th>Normal</th><th>Pneumonia</th><th>Prevalence</th></tr>
+    <tr><td>train</td><td>4,708</td><td>1,214</td><td>3,494</td><td>74.2%</td></tr>
+    <tr><td>validation</td><td>524</td><td>135</td><td>389</td><td>74.2%</td></tr>
+    <tr><td>test (held out)</td><td>624</td><td>234</td><td>390</td><td>62.5%</td></tr>
+  </table>
+  <p class="muted">
+    No synthetic data in this project — unlike builds #6 and #7, which generated their own
+    images. That change is deliberate: it puts a real distribution shift in the pipeline, and
+    that shift turned out to be the most interesting result here.
+  </p>
+</section>
+
+<section>
+  <h2><span class="dot"></span>Approach</h2>
+  <h3>1 · A deliberately small CNN</h3>
+  <p>
+    Four conv blocks, <strong>97,521 parameters</strong>, PyTorch on CPU, 14 epochs with
+    class-weighted BCE and light flip/shift augmentation. The epoch is chosen by validation
+    ROC-AUC (best 0.995). The final block keeps an 8×8 spatial map on purpose, so
+    <strong>Grad-CAM</strong> has something to localise with — the earlier imaging builds
+    explained handcrafted features with SHAP, which is not available when the model reads pixels.
+  </p>
+  <h3>2 · Calibration is part of the product</h3>
+  <p>
+    Temperature scaling fitted on validation (T = 1.042). The queue is <em>ordered</em> by these
+    probabilities, so their reliability is not a cosmetic extra — a miscalibrated score is a
+    mis-sorted worklist.
+  </p>
+  <h3>3 · Prevalence-corrected cut-points</h3>
+  <p>
+    PneumoniaMNIST is 74% pneumonia. A real reading list is not. Precision measured at 74%
+    prevalence is flattering, and a threshold tuned against it collapses the moment it meets a
+    normal worklist — because PPV depends on prevalence while sensitivity and specificity do
+    not. So sensitivity/specificity are held from the data and precision is re-expressed at a
+    <strong>20% operating prevalence</strong> before the STAT cut-point is selected:
+  </p>
+  <pre>PPV(π) = π·Se / (π·Se + (1−π)·(1−Sp))</pre>
+  <p class="muted">
+    Without this correction the selector returned a degenerate cut-point of 0.009 — at 74%
+    prevalence a "90% precision" target is barely a constraint, so nearly the entire worklist
+    qualified as STAT.
+  </p>
+  <h3>4 · A queue simulator, not an accuracy table</h3>
+  <p>
+    One worklist is cleared three ways — FIFO, AI-ordered, and a perfect oracle — at a fixed
+    reader throughput, using the model's <strong>real held-out probabilities</strong>. The
+    model's real errors are therefore already inside the reported benefit, and the oracle row
+    shows how much of the available benefit was actually captured.
+  </p>
+</section>
+
+<section>
+  <h2><span class="dot"></span>Results — held-out test split</h2>
+  <div class="grid">
+    <div class="metric"><div class="n">0.974</div><div class="l">ROC-AUC</div></div>
+    <div class="metric"><div class="n">0.983</div><div class="l">PR-AUC</div></div>
+    <div class="metric"><div class="n">98.5%</div><div class="l">Sensitivity @0.5</div></div>
+    <div class="metric"><div class="n">78.2%</div><div class="l">Specificity @0.5</div></div>
+    <div class="metric"><div class="n">0.068</div><div class="l">Brier score</div></div>
+  </div>
+  <p class="muted">
+    Accuracy @0.5 is 90.9%, F1 0.931, confusion matrix TN 183 · FP 51 · FN 6 · TP 384.
+    Validation ROC-AUC peaked at 0.995 — the drop to 0.974 on test is real and expected, since
+    MedMNIST's test split is separately collected rather than a slice of train.
+  </p>
+
+  <h3>Triage lanes (cut-points fitted on validation, applied unchanged to test)</h3>
+  <table>
+    <tr><th>Lane</th><th>Studies</th><th>Share of list</th><th>True pneumonia</th><th>Rate in lane</th><th>Share of all pneumonia</th></tr>
+    <tr><td><span class="pill high">STAT</span></td><td>447</td><td>71.6%</td><td>385</td><td>86.1%</td><td><strong>98.7%</strong></td></tr>
+    <tr><td><span class="pill med">ROUTINE</span></td><td>17</td><td>2.7%</td><td>1</td><td>5.9%</td><td>0.3%</td></tr>
+    <tr><td><span class="pill low">DE-PRIORITISED</span></td><td>160</td><td>25.6%</td><td><strong>4</strong></td><td>2.5%</td><td><strong>1.0%</strong></td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="dot"></span>The headline: worklist simulation</h2>
+  <p>
+    250 held-out studies resampled to a realistic 20% prevalence, 2 radiologists, 4 minutes per read.
+  </p>
+  <table>
+    <tr><th>Strategy</th><th>Median wait,<br>pneumonia</th><th>90th pct</th><th>Last pneumonia read</th><th>Read within 60 min</th><th>Median wait,<br>normal studies</th></tr>
+    <tr><td>FIFO (no AI)</td><td>250 min</td><td>417 min</td><td>476 min</td><td>14%</td><td>254 min</td></tr>
+    <tr><td><strong>AI-prioritised</strong></td><td class="win">60 min</td><td>113 min</td><td>188 min</td><td class="win">52%</td><td>302 min</td></tr>
+    <tr><td>Perfect oracle</td><td>52 min</td><td>92 min</td><td>100 min</td><td>60%</td><td>302 min</td></tr>
+  </table>
+  <div class="callout">
+    <strong>Median time-to-read for a pneumonia study falls 250 → 60 minutes (−76%)</strong>,
+    against an oracle floor of 52 minutes — so the model captures most of the benefit that is
+    available at all. The cost side is stated, not hidden: normal studies wait longer,
+    254 → 302 minutes. Triage reorders the list; it does not create reading capacity, and the
+    session length is identical under all three strategies.
+  </div>
+  <p class="muted">
+    On the raw test split treated as one 624-study worklist (62.5% prevalence — unrealistically
+    positive-heavy), the same comparison gives 622 → 398 min, a smaller 36% reduction. The
+    benefit of triage shrinks as prevalence rises, which is exactly what you would expect: when
+    most of the list is abnormal there is little left to reorder.
+  </p>
+</section>
+
+<section>
+  <h2><span class="dot"></span>The finding worth keeping</h2>
+  <p>
+    The STAT cut-point was fitted on validation to hit a <strong>90% precision</strong> target at
+    20% prevalence. On validation it did exactly that. On the held-out test split it delivered
+    <strong>48.2%</strong>.
+  </p>
+  <table>
+    <tr><th>Measure</th><th>Validation</th><th>Test</th></tr>
+    <tr><td>STAT sensitivity</td><td>97.7%</td><td>98.7%</td></tr>
+    <tr><td>STAT specificity</td><td><strong>97.8%</strong></td><td><strong>73.5%</strong></td></tr>
+    <tr><td>STAT precision @ 20% prevalence</td><td>91.7%</td><td><strong>48.2%</strong></td></tr>
+    <tr><td>Cut-point needed to hit the target</td><td>0.3671</td><td><strong>0.9971</strong></td></tr>
+  </table>
+  <div class="alarm">
+    Sensitivity barely moved. <strong>Specificity is what collapsed</strong>, and precision is far
+    more sensitive to the false-positive rate than to the hit rate. MedMNIST's validation split is
+    carved out of the same pool as train while the test split is separately collected — so this is
+    what a <em>distribution shift</em> does to a threshold, not finite-sample noise. Reaching the
+    target on test would have needed a cut-point of 0.9971 instead of 0.3671, and there was no way
+    to know that in advance.
+  </div>
+  <p>Two practical lessons fall out of it:</p>
+  <ul>
+    <li><strong>Sensitivity-based cut-points travelled; the precision-based one did not.</strong>
+        The de-prioritised lane was tuned for ≤2% missed pneumonia and delivered 1.0% on test.
+        If only one lane can be trusted across a distribution shift, make it the safety lane.</li>
+    <li>Any real deployment needs its operating point <strong>re-fitted on site data and
+        re-audited after go-live</strong>. The number worth publishing is the one measured after
+        the shift, not the one the validation split promised.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="dot"></span>Honest limits</h2>
+  <ul>
+    <li><strong>Pediatric data at 64×64.</strong> Real chest radiographs are ~2000×2000 and adult
+        chests look nothing like these. Nothing here transfers to an adult ED worklist.</li>
+    <li><strong>One finding only.</strong> The dataset labels pneumonia vs. normal. The dangerous
+        failure mode of a single-finding triage model is confidently de-prioritising a
+        <em>different</em> emergency — a pneumothorax, an effusion, a misplaced line.</li>
+    <li><strong>4 true pneumonia studies still landed in the de-prioritised lane.</strong> Inside
+        the target, but still real studies pushed to the back of a real list.</li>
+    <li><strong>The simulator models a clean queue</strong> — fixed read time, no interruptions,
+        no clinical context, no STAT requests phoned in from the ED.</li>
+    <li><strong>The baseline is random arrival order.</strong> Departments already triage
+        informally (an ED order gets read before an outpatient one), so a share of this simulated
+        gain is being captured today with no model at all.</li>
+    <li><strong>Grad-CAM is a sanity check, not a lesion outline.</strong> It is a coarse 8×8
+        activation map upsampled to 64×64; it answers "did the network look at lung fields or at
+        the image border?" and nothing finer.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="dot"></span>How to run it</h2>
+  <p>Double-click <code>run.bat</code>, or:</p>
+  <pre>python -m venv .venv
+.venv/Scripts/python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe -m src.train
+.venv/Scripts/python.exe -m streamlit run app.py --server.port 8508</pre>
+  <p>
+    Then open <a href="http://localhost:8508">http://localhost:8508</a>. Training downloads the
+    data and takes about 80 seconds on CPU; the trained artifacts are committed, so the app runs
+    without retraining.
+  </p>
+  <p>The app has five tabs: Overview · Model performance · Worklist triage simulator ·
+     Study explorer (Grad-CAM) · Method &amp; honest limits.</p>
+  <h3>Tests</h3>
+  <pre>.venv/Scripts/python.exe -m pytest tests -q
+19 passed</pre>
+  <p class="muted">
+    The suite covers band-selection targets, the prevalence correction (including that it reduces
+    to empirical precision when the operating rate equals the sample rate), queue-ordering
+    invariants, parallel-reader arithmetic, simulation determinism, and a negative control
+    asserting that a no-signal model produces no triage benefit.
+  </p>
+</section>
+
+<section>
+  <div class="disclaimer">
+    <strong>Educational demonstration only.</strong> Not a medical device. Not for clinical use.
+    No output from this project should inform the care of any patient.
+  </div>
+</section>
+
+<footer>
+  <div>Project #8 · AI-in-Healthcare daily build series · built and verified 2026-08-16.</div>
+  <div>Data: PneumoniaMNIST (MedMNIST v2) / Kermany et al. 2018 — CC BY 4.0.</div>
+</footer>
+
+</div>
+</body>
+</html>
